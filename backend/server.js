@@ -1,25 +1,42 @@
 /**
- * Minimal Express backend to replace the previous Python/FastAPI service.
- * Stores submissions in memory only; swap for a real database if needed.
+ * Restaurant backend with authentication and booking system
  */
+const dotenv = require('dotenv');
+dotenv.config();
+
 const express = require('express');
 const cors = require('cors');
-const dotenv = require('dotenv');
 const fetch = require('node-fetch');
-
-dotenv.config();
+const mongoose = require('mongoose');
 
 const app = express();
 const PORT = process.env.PORT || 8000;
-const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || process.env.CORS_ORIGINS || '*';
 const GOOGLE_SHEETS_WEBHOOK = process.env.GOOGLE_SHEETS_WEBHOOK;
+
+// Connect to MongoDB
+mongoose.connect(process.env.MONGO_URL, {
+  dbName: process.env.DB_NAME || 'restaurant_auth_db'
+})
+.then(() => {
+  console.log('Connected to MongoDB');
+})
+.catch((error) => {
+  console.error('MongoDB connection error:', error);
+  process.exit(1);
+});
 
 app.use(
   cors({
     origin: ALLOWED_ORIGIN === '*' ? true : ALLOWED_ORIGIN,
+    credentials: true
   })
 );
 app.use(express.json());
+
+// Routes
+const authRoutes = require('./routes/auth');
+app.use('/api/auth', authRoutes);
 
 // Dummy restaurant info (sample/testing only)
 const RESTAURANT_INFO = {
